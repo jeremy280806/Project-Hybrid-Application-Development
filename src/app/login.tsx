@@ -2,7 +2,6 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import {
-  Alert,
   Image,
   ScrollView,
   Text,
@@ -14,6 +13,7 @@ import { signInWithEmailAndPassword } from 'firebase/auth';
 import { auth } from '../../config/firebase';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useGoogleAuth } from '../hooks/useGoogleAuth';
+import { showAlert } from '../utils/alert';
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -42,18 +42,22 @@ export default function LoginScreen() {
         return 'Terlalu banyak percobaan. Coba lagi nanti.';
       case 'auth/user-disabled':
         return 'Akun ini telah dinonaktifkan.';
+      case 'auth/operation-not-allowed':
+        return 'Metode login Email/Password belum diaktifkan di Firebase Console → Authentication → Sign-in method.';
       default:
-        return 'Login gagal. Silakan coba lagi.';
+        return code
+          ? `Login gagal (${code}). Silakan coba lagi.`
+          : 'Login gagal. Silakan coba lagi.';
     }
   };
 
   const handleLogin = async () => {
     if (!identifier.trim() || !password) {
-      Alert.alert('Data Belum Lengkap', 'Mohon isi email dan kata sandi.');
+      showAlert('Data Belum Lengkap', 'Mohon isi email dan kata sandi.');
       return;
     }
     if (!identifier.trim().includes('@')) {
-      Alert.alert(
+      showAlert(
         'Gunakan Email',
         'Saat ini login hanya mendukung email. Silakan masukkan email terdaftar.'
       );
@@ -70,8 +74,9 @@ export default function LoginScreen() {
       // Login sukses — sesi tersimpan otomatis oleh persistence AsyncStorage
       router.replace('/tabs/dashboard');
     } catch (error: any) {
+      console.error('[Login] Error:', error?.code, error?.message, error);
       const message = getFirebaseErrorMessage(error?.code ?? '');
-      Alert.alert('Login Gagal', message);
+      showAlert('Login Gagal', message);
     } finally {
       setIsLoading(false);
     }
@@ -82,7 +87,11 @@ export default function LoginScreen() {
       <View className="h-16 px-4 flex-row items-center justify-between bg-[#faf8ff]">
         <TouchableOpacity
           className="w-11 h-11 items-center justify-center rounded-full active:bg-[#e2e7ff]"
-          onPress={() => router.back()}
+          onPress={() => {
+            if (router.canGoBack()) {
+              router.back();
+            }
+          }}
         >
           <MaterialIcons name="arrow-back" size={24} color="#131b2e" />
         </TouchableOpacity>
@@ -274,7 +283,7 @@ export default function LoginScreen() {
             <Text className="text-sm text-[#131b2e]">
               Belum punya akun ServiConnect?{' '}
             </Text>
-            <TouchableOpacity onPress={() => router.push('/register')}>
+            <TouchableOpacity onPress={() => router.replace('/register')}>
               <Text className="text-sm text-[#3525cd] font-semibold">
                 Daftar Sekarang
               </Text>

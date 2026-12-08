@@ -5,7 +5,6 @@ import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from '../../config/firebase';
 import {
-  Alert,
   Image,
   ScrollView,
   Text,
@@ -15,6 +14,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useGoogleAuth } from '../hooks/useGoogleAuth';
+import { showAlert } from '../utils/alert';
 
 export default function RegisterScreen() {
   const router = useRouter();
@@ -31,8 +31,8 @@ export default function RegisterScreen() {
   const [agreeTerms, setAgreeTerms] = useState(false);
 
   const { isGoogleLoading, signInWithGoogle } = useGoogleAuth(() => {
-    // Google sign-in sekaligus mendaftar & login → langsung ke dashboard
-    router.replace('/tabs/dashboard');
+    // Google sign-in dari register → arahkan ke login dulu
+    router.replace('/login');
   });
   const [isLoading, setIsLoading] = useState(false);
 
@@ -44,26 +44,32 @@ export default function RegisterScreen() {
         return 'Format email tidak valid.';
       case 'auth/weak-password':
         return 'Kata sandi terlalu lemah. Gunakan minimal 6 karakter.';
+      case 'auth/operation-not-allowed':
+        return 'Metode daftar Email/Password belum diaktifkan di Firebase Console → Authentication → Sign-in method.';
       case 'auth/network-request-failed':
         return 'Koneksi bermasalah. Periksa internet Anda.';
       case 'auth/too-many-requests':
         return 'Terlalu banyak percobaan. Coba lagi nanti.';
+      case 'permission-denied':
+        return 'Akses ke database Firestore ditolak. Periksa Firestore Security Rules.';
       default:
-        return 'Registrasi gagal. Silakan coba lagi.';
+        return code
+          ? `Registrasi gagal (${code}). Silakan coba lagi.`
+          : 'Registrasi gagal. Silakan coba lagi.';
     }
   };
 
   const handleRegister = async () => {
     if (!name.trim() || !email.trim() || !phone.trim() || !password) {
-      Alert.alert('Data Belum Lengkap', 'Mohon isi semua kolom pendaftaran.');
+      showAlert('Data Belum Lengkap', 'Mohon isi semua kolom pendaftaran.');
       return;
     }
     if (password.length < 8) {
-      Alert.alert('Kata Sandi Lemah', 'Kata sandi minimal 8 karakter.');
+      showAlert('Kata Sandi Lemah', 'Kata sandi minimal 8 karakter.');
       return;
     }
     if (password !== confirmPassword) {
-      Alert.alert('Kata Sandi Tidak Cocok', 'Konfirmasi kata sandi tidak sama.');
+      showAlert('Kata Sandi Tidak Cocok', 'Konfirmasi kata sandi tidak sama.');
       return;
     }
 
@@ -81,28 +87,33 @@ export default function RegisterScreen() {
       await updateProfile(user, { displayName: name.trim() });
 
       // 3. Simpan data user ke Firestore (koleksi "users", dokumen = uid)
-      await setDoc(doc(db, 'users', user.uid), {
-        uid: user.uid,
-        name: name.trim(),
-        email: email.trim(),
-        phone: phone.trim(),
-        role, // 'client' | 'partner'
-        createdAt: serverTimestamp(),
-      });
+      // Jika Firestore belum dibuat atau rules menolak, akun Auth tetap sudah berhasil dibuat.
+      try {
+        await setDoc(doc(db, 'users', user.uid), {
+          uid: user.uid,
+          name: name.trim(),
+          email: email.trim(),
+          phone: phone.trim(),
+          role, // 'client' | 'partner'
+          createdAt: serverTimestamp(),
+        });
+      } catch (firestoreError: any) {
+        console.warn(
+          '[Register] Akun Auth dibuat, tetapi gagal menyimpan profil ke Firestore:',
+          firestoreError?.code,
+          firestoreError
+        );
+      }
 
-      Alert.alert(
+      showAlert(
         'Registrasi Berhasil',
         'Akun Anda berhasil dibuat. Silakan login.',
-        [
-          {
-            text: 'OK',
-            onPress: () => router.replace('/login'),
-          },
-        ]
+        () => router.replace('/login')
       );
     } catch (error: any) {
+      console.error('[Register] Error:', error?.code, error?.message, error);
       const message = getFirebaseErrorMessage(error?.code ?? '');
-      Alert.alert('Registrasi Gagal', message);
+      showAlert('Registrasi Gagal', message);
     } finally {
       setIsLoading(false);
     }
@@ -113,7 +124,13 @@ export default function RegisterScreen() {
       <View className="h-16 px-4 flex-row items-center justify-between bg-[#faf8ff]">
         <TouchableOpacity
           className="w-11 h-11 items-center justify-center rounded-full active:bg-[#e2e7ff]"
-          onPress={() => router.back()}
+          onPress={() => {
+            if (router.canGoBack()) {
+              router.back();
+            } else {
+              router.replace('/login');
+            }
+          }}
         >
           <MaterialIcons name="arrow-back" size={24} color="#131b2e" />
         </TouchableOpacity>

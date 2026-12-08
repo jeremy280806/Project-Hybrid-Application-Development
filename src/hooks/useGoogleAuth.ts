@@ -1,4 +1,4 @@
-import { Alert, Platform } from 'react-native';
+import { Platform } from 'react-native';
 import * as Google from 'expo-auth-session/providers/google';
 import * as WebBrowser from 'expo-web-browser';
 import {
@@ -14,6 +14,7 @@ import {
   GOOGLE_WEB_CLIENT_ID,
   GOOGLE_IDS_CONFIGURED,
 } from '../config/googleClientIds';
+import { showAlert } from '../utils/alert';
 
 const GOOGLE_ERROR_MESSAGES: Record<string, string> = {
   'auth/account-exists-with-different-credential':
@@ -38,7 +39,11 @@ export function useGoogleAuth(onSuccess: () => void) {
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
 
   // Diperlukan agar browser OAuth menutup dengan benar di web/Expo Go
-  WebBrowser.maybeCompleteAuthSession();
+  try {
+    WebBrowser.maybeCompleteAuthSession();
+  } catch {
+    // Ignore if called outside an active OAuth redirect popup
+  }
 
   const onSuccessRef = useRef(onSuccess);
   useEffect(() => {
@@ -53,7 +58,7 @@ export function useGoogleAuth(onSuccess: () => void) {
       ? 'http://localhost:8081'
       : 'projecthybrid:/oauthredirect';
 
-  const [request, response, promptAsync] = Google.useAuthRequest({
+  const [request, response, promptAsync] = Google.useIdTokenAuthRequest({
     clientId: GOOGLE_WEB_CLIENT_ID,
     redirectUri,
     ...(GOOGLE_ANDROID_CLIENT_ID !== 'REPLACE_ME' && {
@@ -81,7 +86,8 @@ export function useGoogleAuth(onSuccess: () => void) {
     }
     if (response.type !== 'success') {
       if (response.type === 'error') {
-        Alert.alert(
+        console.error('[GoogleAuth] OAuth error response:', response.error ?? response.params);
+        showAlert(
           'Login Google Gagal',
           'Terjadi kesalahan saat autentikasi Google. Coba lagi.'
         );
@@ -91,9 +97,11 @@ export function useGoogleAuth(onSuccess: () => void) {
       return;
     }
 
-    const idToken = response.params?.id_token;
+    const idToken =
+      response.params?.id_token ?? response.authentication?.idToken;
     if (!idToken) {
-      Alert.alert(
+      console.error('[GoogleAuth] Missing id_token in response:', response);
+      showAlert(
         'Login Google Gagal',
         'ID token Google tidak diterima. Coba lagi.'
       );
@@ -108,51 +116,56 @@ export function useGoogleAuth(onSuccess: () => void) {
         const userCredential = await signInWithCredential(auth, credential);
         const user = userCredential.user;
 
-        // Simpan / perbarui data user di Firestore
-        const userRef = doc(db, 'users', user.uid);
-        const snap = await getDoc(userRef);
-        if (!snap.exists()) {
-          // Registrasi baru via Google — role default pencari jasa
-          await setDoc(userRef, {
-            uid: user.uid,
-            name: user.displayName ?? '',
-            email: user.email ?? '',
-            phone: '',
-            photoURL: user.photoURL ?? '',
-            role: 'client',
-            provider: 'google',
-            createdAt: serverTimestamp(),
-            lastLoginAt: serverTimestamp(),
-          });
-        } else {
-          await setDoc(
-            userRef,
-            {
-              name: user.displayName ?? snap.data().name ?? '',
+        // Simpan / perbarui data user di Firestore (jangan blokir navigasi jika Firestore gagal)
+        try {
+          const userRef = doc(db, 'users', user.uid);
+          const snap = await getDoc(userRef);
+          if (!snap.exists()) {
+            // Registrasi baru via Google — role default pencari jasa
+            await setDoc(userRef, {
+              uid: user.uid,
+              name: user.displayName ?? '',
               email: user.email ?? '',
+              phone: '',
               photoURL: user.photoURL ?? '',
+              role: 'client',
               provider: 'google',
+              createdAt: serverTimestamp(),
               lastLoginAt: serverTimestamp(),
-            },
-            { merge: true }
-          );
+            });
+          } else {
+            await setDoc(
+              userRef,
+              {
+                name: user.displayName ?? snap.data().name ?? '',
+                email: user.email ?? '',
+                photoURL: user.photoURL ?? '',
+                provider: 'google',
+                lastLoginAt: serverTimestamp(),
+              },
+              { merge: true }
+            );
+          }
+        } catch (firestoreError) {
+          console.warn('[GoogleAuth] Firestore sync skipped:', firestoreError);
         }
 
         setIsGoogleLoading(false);
         onSuccessRef.current();
       } catch (error: any) {
+        console.error('[GoogleAuth] Firebase signIn error:', error);
         setIsGoogleLoading(false);
         const message =
           GOOGLE_ERROR_MESSAGES[error?.code] ??
           'Login Google gagal. Silakan coba lagi.';
-        Alert.alert('Login Google Gagal', message);
+        showAlert('Login Google Gagal', message);
       }
     })();
   }, [response]);
 
   const signInWithGoogle = () => {
     if (!GOOGLE_IDS_CONFIGURED) {
-      Alert.alert(
+      showAlert(
         'Google Login Belum Terkonfigurasi',
         'Isi GOOGLE_ANDROID_CLIENT_ID dan GOOGLE_WEB_CLIENT_ID di file src/config/googleClientIds.ts. ' +
           'Ambil dari Firebase Console → Project Settings → google-services.json ' +
@@ -161,8 +174,22 @@ export function useGoogleAuth(onSuccess: () => void) {
       );
       return;
     }
+    if (!request) {
+      showAlert(
+        'Mohon Tunggu',
+        'Konfigurasi Google Login sedang dimuat. Silakan coba beberapa saat lagi.'
+      );
+      return;
+    }
     setIsGoogleLoading(true);
-    promptAsync();
+    void promptAsync().catch((error: any) => {
+      console.error('[GoogleAuth] promptAsync failed:', error);
+      setIsGoogleLoading(false);
+      showAlert(
+        'Login Google Gagal',
+        'Gagal membuka jendela login Google. Pastikan popup browser tidak diblokir.'
+      );
+    });
   };
 
   return { isGoogleLoading, signInWithGoogle };
