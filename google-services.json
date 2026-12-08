@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "413226212493",
+    "project_id": "project-hybrid-application",
+    "storage_bucket": "project-hybrid-application.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:413226212493:android:c7c0c133a9f9d18ae0d6c4",
+        "android_client_info": {
+          "package_name": "com.jeremy_280806.projecthybrid"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "413226212493-b7j1siic1nblio0q9i3tdue8ksaod17t.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDfOizBQ9hjTpNpSvxgM-G2lACgFFRJm30"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "413226212493-b7j1siic1nblio0q9i3tdue8ksaod17t.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
