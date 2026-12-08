@@ -1,7 +1,11 @@
 import { MaterialIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
+import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
+import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { auth, db } from '../../config/firebase';
 import {
+  Alert,
   Image,
   ScrollView,
   Text,
@@ -10,6 +14,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useGoogleAuth } from '../hooks/useGoogleAuth';
 
 export default function RegisterScreen() {
   const router = useRouter();
@@ -24,14 +29,83 @@ export default function RegisterScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [agreeTerms, setAgreeTerms] = useState(false);
+
+  const { isGoogleLoading, signInWithGoogle } = useGoogleAuth(() => {
+    // Google sign-in sekaligus mendaftar & login → langsung ke dashboard
+    router.replace('/tabs/dashboard');
+  });
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleRegister = () => {
+  const getFirebaseErrorMessage = (code: string): string => {
+    switch (code) {
+      case 'auth/email-already-in-use':
+        return 'Email sudah terdaftar. Silakan login atau gunakan email lain.';
+      case 'auth/invalid-email':
+        return 'Format email tidak valid.';
+      case 'auth/weak-password':
+        return 'Kata sandi terlalu lemah. Gunakan minimal 6 karakter.';
+      case 'auth/network-request-failed':
+        return 'Koneksi bermasalah. Periksa internet Anda.';
+      case 'auth/too-many-requests':
+        return 'Terlalu banyak percobaan. Coba lagi nanti.';
+      default:
+        return 'Registrasi gagal. Silakan coba lagi.';
+    }
+  };
+
+  const handleRegister = async () => {
+    if (!name.trim() || !email.trim() || !phone.trim() || !password) {
+      Alert.alert('Data Belum Lengkap', 'Mohon isi semua kolom pendaftaran.');
+      return;
+    }
+    if (password.length < 8) {
+      Alert.alert('Kata Sandi Lemah', 'Kata sandi minimal 8 karakter.');
+      return;
+    }
+    if (password !== confirmPassword) {
+      Alert.alert('Kata Sandi Tidak Cocok', 'Konfirmasi kata sandi tidak sama.');
+      return;
+    }
+
     setIsLoading(true);
-    setTimeout(() => {
+    try {
+      // 1. Buat akun di Firebase Authentication
+      const userCredential = await createUserWithEmailAndPassword(
+        auth,
+        email.trim(),
+        password
+      );
+      const user = userCredential.user;
+
+      // 2. Simpan nama ke profil auth
+      await updateProfile(user, { displayName: name.trim() });
+
+      // 3. Simpan data user ke Firestore (koleksi "users", dokumen = uid)
+      await setDoc(doc(db, 'users', user.uid), {
+        uid: user.uid,
+        name: name.trim(),
+        email: email.trim(),
+        phone: phone.trim(),
+        role, // 'client' | 'partner'
+        createdAt: serverTimestamp(),
+      });
+
+      Alert.alert(
+        'Registrasi Berhasil',
+        'Akun Anda berhasil dibuat. Silakan login.',
+        [
+          {
+            text: 'OK',
+            onPress: () => router.replace('/login'),
+          },
+        ]
+      );
+    } catch (error: any) {
+      const message = getFirebaseErrorMessage(error?.code ?? '');
+      Alert.alert('Registrasi Gagal', message);
+    } finally {
       setIsLoading(false);
-      router.replace('/login');
-    }, 1500);
+    }
   };
 
   return (
@@ -289,14 +363,18 @@ export default function RegisterScreen() {
           <View className="flex-1 h-px bg-[#dae2fd]" />
         </View>
 
-        <TouchableOpacity className="w-full h-12 px-4 rounded-xl bg-white border border-[#e2e7ff] shadow-sm flex-row items-center justify-center mb-3 active:scale-98">
+        <TouchableOpacity
+          className="w-full h-12 px-4 rounded-xl bg-white border border-[#e2e7ff] shadow-sm flex-row items-center justify-center mb-3 active:scale-98"
+          onPress={signInWithGoogle}
+          disabled={isGoogleLoading}
+        >
           <Image
             source={{ uri: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c1/Google_%22G%22_logo.svg/120px-Google_%22G%22_logo.svg.png' }}
             style={{ width: 20, height: 20 }}
             resizeMode="contain"
           />
           <Text className="text-[#131b2e] font-semibold text-sm ml-3">
-            Lanjutkan dengan Google
+            {isGoogleLoading ? 'Menghubungkan ke Google...' : 'Lanjutkan dengan Google'}
           </Text>
         </TouchableOpacity>
 

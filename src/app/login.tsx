@@ -2,6 +2,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import {
+  Alert,
   Image,
   ScrollView,
   Text,
@@ -9,7 +10,10 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { signInWithEmailAndPassword } from 'firebase/auth';
+import { auth } from '../../config/firebase';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useGoogleAuth } from '../hooks/useGoogleAuth';
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -20,13 +24,58 @@ export default function LoginScreen() {
   const [rememberMe, setRememberMe] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleLogin = () => {
-  setIsLoading(true);
-  setTimeout(() => {
-    setIsLoading(false);
+  const { isGoogleLoading, signInWithGoogle } = useGoogleAuth(() => {
     router.replace('/tabs/dashboard');
-  }, 1200);
-};
+  });
+
+  const getFirebaseErrorMessage = (code: string): string => {
+    switch (code) {
+      case 'auth/invalid-credential':
+      case 'auth/wrong-password':
+      case 'auth/user-not-found':
+        return 'Email atau kata sandi salah. Silakan coba lagi.';
+      case 'auth/invalid-email':
+        return 'Format email tidak valid.';
+      case 'auth/network-request-failed':
+        return 'Koneksi bermasalah. Periksa internet Anda.';
+      case 'auth/too-many-requests':
+        return 'Terlalu banyak percobaan. Coba lagi nanti.';
+      case 'auth/user-disabled':
+        return 'Akun ini telah dinonaktifkan.';
+      default:
+        return 'Login gagal. Silakan coba lagi.';
+    }
+  };
+
+  const handleLogin = async () => {
+    if (!identifier.trim() || !password) {
+      Alert.alert('Data Belum Lengkap', 'Mohon isi email dan kata sandi.');
+      return;
+    }
+    if (!identifier.trim().includes('@')) {
+      Alert.alert(
+        'Gunakan Email',
+        'Saat ini login hanya mendukung email. Silakan masukkan email terdaftar.'
+      );
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      await signInWithEmailAndPassword(
+        auth,
+        identifier.trim(),
+        password
+      );
+      // Login sukses — sesi tersimpan otomatis oleh persistence AsyncStorage
+      router.replace('/tabs/dashboard');
+    } catch (error: any) {
+      const message = getFirebaseErrorMessage(error?.code ?? '');
+      Alert.alert('Login Gagal', message);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   return (
     <SafeAreaView className="flex-1 bg-[#faf8ff]">
@@ -198,14 +247,18 @@ export default function LoginScreen() {
           <View className="flex-1 h-px bg-[#dae2fd]" />
         </View>
 
-        <TouchableOpacity className="w-full h-12 px-4 rounded-xl bg-white border border-[#e2e7ff] shadow-sm flex-row items-center justify-center mb-3 active:scale-98">
+        <TouchableOpacity
+          className="w-full h-12 px-4 rounded-xl bg-white border border-[#e2e7ff] shadow-sm flex-row items-center justify-center mb-3 active:scale-98"
+          onPress={signInWithGoogle}
+          disabled={isGoogleLoading}
+        >
           <Image
             source={{ uri: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c1/Google_%22G%22_logo.svg/120px-Google_%22G%22_logo.svg.png' }}
             style={{ width: 20, height: 20 }}
             resizeMode="contain"
           />
           <Text className="text-[#131b2e] font-semibold text-sm ml-3">
-            Lanjutkan dengan Google
+            {isGoogleLoading ? 'Menghubungkan ke Google...' : 'Lanjutkan dengan Google'}
           </Text>
         </TouchableOpacity>
         
