@@ -1,3 +1,8 @@
+Video Authenticator:
+
+https://drive.google.com/drive/folders/1LA8nITW5sLNcIMndQUc6mzeWArUc4Yey?usp=sharing 
+
+
 # ServiConnect
 
 Aplicasi mobile untuk menghubungkan penyedia jasa dengan klien, dibuat dengan Expo dan React Native.
