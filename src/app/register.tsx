@@ -381,7 +381,7 @@ export default function RegisterScreen() {
         </View>
 
         <TouchableOpacity
-          className="w-full h-12 px-4 rounded-xl bg-white border border-[#e2e7ff] shadow-sm flex-row items-center justify-center mb-3 active:scale-98"
+          className="w-full h-12 px-4 rounded-xl bg-white border border-[#e2e7ff] shadow-sm flex-row items-center justify-center active:scale-98"
           onPress={signInWithGoogle}
           disabled={isGoogleLoading}
         >
@@ -395,14 +395,7 @@ export default function RegisterScreen() {
           </Text>
         </TouchableOpacity>
 
-        <TouchableOpacity className="w-full h-12 px-4 rounded-xl bg-[#283044] shadow-sm flex-row items-center justify-center active:scale-98 mb-6">
-          <MaterialIcons name="apple" size={22} color="#ffffff" />
-          <Text className="text-white font-semibold text-sm ml-3">
-            Lanjutkan dengan Apple
-          </Text>
-        </TouchableOpacity>
-
-        <View className="items-center flex-row justify-center">
+        <View className="items-center flex-row justify-center mt-6">
           <Text className="text-sm text-[#464555]">
             Sudah punya akun ServiConnect?{' '}
           </Text>

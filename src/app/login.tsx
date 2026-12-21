@@ -270,13 +270,6 @@ export default function LoginScreen() {
             {isGoogleLoading ? 'Menghubungkan ke Google...' : 'Lanjutkan dengan Google'}
           </Text>
         </TouchableOpacity>
-        
-        <TouchableOpacity className="w-full h-12 px-4 rounded-xl bg-[#283044] shadow-sm flex-row items-center justify-center active:scale-98">
-          <MaterialIcons name="apple" size={22} color="#ffffff" />
-          <Text className="text-white font-semibold text-sm ml-3">
-            Lanjutkan dengan Apple
-          </Text>
-        </TouchableOpacity>
 
         <View className="mt-8 items-center">
           <View className="flex-row mb-2 flex-wrap justify-center">
