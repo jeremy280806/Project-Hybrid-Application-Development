@@ -5,7 +5,11 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "projecthybrid",
+    "scheme": [
+      "projecthybrid",
+      "com.jeremy_280806.projecthybrid",
+      "com.googleusercontent.apps.413226212493-eaegu1rkuih47e4ebbgaepvugclc57na"
+    ],
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/expo.icon"
@@ -17,7 +21,6 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false,
       "package": "com.jeremy_280806.projecthybrid"
     },
     "web": {
@@ -33,11 +36,27 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
+      ],
+      [
+        "@react-native-google-signin/google-signin",
+        {
+          "iosUrlScheme": "com.googleusercontent.apps.413226212493-6f4nlj08i875v53a5au8sp52p1mk4dg9"
+        }
       ]
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "45ef9b2a-3253-4b13-a747-484dfcae8ffc"
+      }
     }
   }
 }
