@@ -3,8 +3,13 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 import React from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function TabLayout() {
+  const insets = useSafeAreaInsets();
+  const bottomPadding = Math.max(insets.bottom, 10);
+  const tabBarHeight = 62 + bottomPadding;
+
   return (
     <Tabs
       screenOptions={{
@@ -25,12 +30,15 @@ export default function TabLayout() {
           bottom: 0,
           left: 0,
           right: 0,
-
-          backgroundColor: Platform.OS === 'android' ? 'rgba(255, 255, 255, 0.85)' : 'transparent',
-          borderTopWidth: 0,
+          backgroundColor:
+            Platform.OS === 'android'
+              ? 'rgba(255, 255, 255, 0.96)'
+              : 'rgba(255, 255, 255, 0.75)',
+          borderTopWidth: 1,
+          borderTopColor: '#e2e7ff',
           elevation: 0,
-          height: 75,
-          paddingBottom: 12,
+          height: tabBarHeight,
+          paddingBottom: bottomPadding,
           paddingTop: 8,
         },
         tabBarLabelStyle: {
@@ -44,14 +52,18 @@ export default function TabLayout() {
         name="dashboard"
         options={{
           title: 'Beranda',
-          tabBarIcon: ({ color }) => <MaterialIcons name="home" size={24} color={color} />,
+          tabBarIcon: ({ color }) => (
+            <MaterialIcons name="home" size={24} color={color as string} />
+          ),
         }}
       />
       <Tabs.Screen
         name="explore"
         options={{
           title: 'Eksplor',
-          tabBarIcon: ({ color }) => <MaterialIcons name="explore" size={24} color={color} />,
+          tabBarIcon: ({ color }) => (
+            <MaterialIcons name="explore" size={24} color={color as string} />
+          ),
         }}
       />
 
@@ -60,7 +72,7 @@ export default function TabLayout() {
         options={{
           title: '',
           tabBarIcon: () => (
-            <View className="w-14 h-14 rounded-full bg-[#3525cd] items-center justify-center -mt-7 shadow-md border-[4px] border-white/50">
+            <View className="w-14 h-14 rounded-full bg-[#3525cd] items-center justify-center -mt-7 shadow-md border-[4px] border-white/80">
               <MaterialIcons name="add" size={28} color="#ffffff" />
             </View>
           ),
@@ -68,10 +80,16 @@ export default function TabLayout() {
       />
 
       <Tabs.Screen
-        name="message" 
+        name="message"
         options={{
           title: 'Pesan',
-          tabBarIcon: ({ color }) => <MaterialIcons name="chat-bubble-outline" size={24} color={color} />,
+          tabBarIcon: ({ color }) => (
+            <MaterialIcons
+              name="chat-bubble-outline"
+              size={24}
+              color={color as string}
+            />
+          ),
         }}
       />
 
@@ -79,7 +97,13 @@ export default function TabLayout() {
         name="profile"
         options={{
           title: 'Profil',
-          tabBarIcon: ({ color }) => <MaterialIcons name="account-circle" size={24} color={color} />,
+          tabBarIcon: ({ color }) => (
+            <MaterialIcons
+              name="account-circle"
+              size={24}
+              color={color as string}
+            />
+          ),
         }}
       />
       <Tabs.Screen
@@ -87,7 +111,7 @@ export default function TabLayout() {
         options={{
           title: 'Detail Pesanan',
           href: null,
-          tabBarStyle: { display: 'none' }, 
+          tabBarStyle: { display: 'none' },
         }}
       />
     </Tabs>

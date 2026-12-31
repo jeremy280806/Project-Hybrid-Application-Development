@@ -12,7 +12,7 @@ export default function Index() {
     }, 100); 
 
     return () => clearTimeout(timeout);
-  }, []);
+  }, [router]);
 
   return (
     <SafeAreaView className="flex-1 bg-[#faf8ff] items-center justify-center">

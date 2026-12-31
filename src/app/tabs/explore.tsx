@@ -8,7 +8,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const AVATAR_URI = 'https://lh3.googleusercontent.com/aida-public/AB6AXuAFPHg2dPEoST1H7o5t_um0rM7dPKycfPprxxw-uiNxGi2DGiMsFvrlbbfscpwbValeIm0Tjd0a8_NEi-Id5i0WlJ5sq3izUel8OVeo-Q5E1hgSwqQl_AhyfzJkpPIrM3z0iNQsEctynkrG4164Z5prsspWlaQa9p4NI5oWQcaURkV9lTF59gT-ZtcYgIQD_W-PskDBJkZzMA_0WMbslCAdhLGpbC-Kp0LPKEG5XOrnqi8VcIDrMsn_';
 const SPECIALIST_1 = 'https://images.unsplash.com/photo-1600486913747-55e5470d6f40?q=80&w=256&auto=format&fit=crop';
@@ -33,6 +33,7 @@ const CATEGORIES = [
 
 export default function ExploreScreen() {
   const [activeFilter, setActiveFilter] = useState('near');
+  const insets = useSafeAreaInsets();
 
   return (
     <SafeAreaView className="flex-1 bg-[#faf8ff]" edges={['top', 'left', 'right']}>
@@ -62,7 +63,7 @@ export default function ExploreScreen() {
       </View>
 
       <ScrollView
-        contentContainerStyle={{ paddingBottom: 100 }}
+        contentContainerStyle={{ paddingBottom: 96 + Math.max(insets.bottom, 10) }}
         showsVerticalScrollIndicator={false}
       >
         <View className="px-4 pt-2 flex-col gap-y-4">

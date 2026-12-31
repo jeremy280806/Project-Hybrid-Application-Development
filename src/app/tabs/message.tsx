@@ -1,6 +1,6 @@
   import React, { useState } from 'react';
   import { View, Text, ScrollView, Image, TouchableOpacity, TextInput } from 'react-native';
-  import { SafeAreaView } from 'react-native-safe-area-context';
+  import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
   import { MaterialIcons } from '@expo/vector-icons';
   import { useRouter } from 'expo-router';
 
@@ -35,6 +35,7 @@
 
   export default function MessageScreen() {
     const router = useRouter();
+    const insets = useSafeAreaInsets();
     const [activeTab, setActiveTab] = useState('Semua Pesan');
     const [activeStatus, setActiveStatus] = useState('Semua Status');
 
@@ -59,7 +60,7 @@
           </View>
         </View>
 
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 100 }}>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 96 + Math.max(insets.bottom, 10) }}>
           <View className="px-4 py-3">
             <View className="bg-white rounded-xl p-4 flex-row items-center justify-between shadow-sm border border-[#e2e7ff]">
               <View className="flex-row items-center gap-x-3 flex-1">

@@ -44,6 +44,12 @@ export default function LoginScreen() {
         return 'Akun ini telah dinonaktifkan.';
       case 'auth/operation-not-allowed':
         return 'Metode login Email/Password belum diaktifkan di Firebase Console → Authentication → Sign-in method.';
+      case 'auth/configuration-not-found':
+        return 'Konfigurasi Firebase Authentication belum selesai. Pastikan Authentication sudah diaktifkan di Firebase Console.';
+      case 'auth/invalid-api-key':
+        return 'API key Firebase tidak valid. Periksa config/firebase.ts dan config/firebase.web.ts.';
+      case 'auth/app-not-authorized':
+        return 'Aplikasi tidak diizinkan mengakses Firebase Authentication. Periksa konfigurasi project Firebase.';
       default:
         return code
           ? `Login gagal (${code}). Silakan coba lagi.`
@@ -161,7 +167,10 @@ export default function LoginScreen() {
                 className="w-full h-12 pl-11 pr-4 bg-[#f2f3ff] text-[#131b2e] rounded-xl text-sm"
                 placeholder="contoh@email.com atau 0812xxxx"
                 placeholderTextColor="#777587"
+                keyboardType="email-address"
                 autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete="email"
               />
             </View>
           </View>
@@ -181,6 +190,7 @@ export default function LoginScreen() {
                 placeholder="Masukkan kata sandi"
                 placeholderTextColor="#777587"
                 secureTextEntry={!showPassword}
+                autoCorrect={false}
               />
               <TouchableOpacity
                 className="absolute right-2 w-9 h-9 items-center justify-center z-10"
@@ -224,7 +234,7 @@ export default function LoginScreen() {
           <TouchableOpacity
             className="w-full h-12 rounded-xl bg-[#3525cd] items-center justify-center flex-row shadow-md active:scale-98"
             onPress={handleLogin}
-            disabled={isLoading}
+            disabled={isLoading || isGoogleLoading}
           >
             {isLoading ? (
               <Text className="text-white font-bold text-sm">
@@ -259,7 +269,7 @@ export default function LoginScreen() {
         <TouchableOpacity
           className="w-full h-12 px-4 rounded-xl bg-white border border-[#e2e7ff] shadow-sm flex-row items-center justify-center mb-3 active:scale-98"
           onPress={signInWithGoogle}
-          disabled={isGoogleLoading}
+          disabled={isLoading || isGoogleLoading}
         >
           <Image
             source={{ uri: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c1/Google_%22G%22_logo.svg/120px-Google_%22G%22_logo.svg.png' }}

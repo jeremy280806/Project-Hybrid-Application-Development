@@ -1,7 +1,11 @@
 import { MaterialIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
+import {
+  createUserWithEmailAndPassword,
+  signOut,
+  updateProfile,
+} from 'firebase/auth';
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from '../../config/firebase';
 import {
@@ -33,7 +37,7 @@ export default function RegisterScreen() {
   const { isGoogleLoading, signInWithGoogle } = useGoogleAuth(() => {
     // Google sign-in dari register → arahkan ke login dulu
     router.replace('/login');
-  });
+  }, role);
   const [isLoading, setIsLoading] = useState(false);
 
   const getFirebaseErrorMessage = (code: string): string => {
@@ -43,9 +47,15 @@ export default function RegisterScreen() {
       case 'auth/invalid-email':
         return 'Format email tidak valid.';
       case 'auth/weak-password':
-        return 'Kata sandi terlalu lemah. Gunakan minimal 6 karakter.';
+        return 'Kata sandi terlalu lemah. Gunakan minimal 8 karakter.';
       case 'auth/operation-not-allowed':
         return 'Metode daftar Email/Password belum diaktifkan di Firebase Console → Authentication → Sign-in method.';
+      case 'auth/configuration-not-found':
+        return 'Konfigurasi Firebase Authentication belum selesai. Pastikan Authentication sudah diaktifkan di Firebase Console.';
+      case 'auth/invalid-api-key':
+        return 'API key Firebase tidak valid. Periksa config/firebase.ts dan config/firebase.web.ts.';
+      case 'auth/app-not-authorized':
+        return 'Aplikasi tidak diizinkan mengakses Firebase Authentication. Periksa konfigurasi project Firebase.';
       case 'auth/network-request-failed':
         return 'Koneksi bermasalah. Periksa internet Anda.';
       case 'auth/too-many-requests':
@@ -60,8 +70,16 @@ export default function RegisterScreen() {
   };
 
   const handleRegister = async () => {
-    if (!name.trim() || !email.trim() || !phone.trim() || !password) {
+    const trimmedName = name.trim();
+    const trimmedEmail = email.trim();
+    const trimmedPhone = phone.trim();
+
+    if (!trimmedName || !trimmedEmail || !trimmedPhone || !password) {
       showAlert('Data Belum Lengkap', 'Mohon isi semua kolom pendaftaran.');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      showAlert('Email Tidak Valid', 'Masukkan format email yang benar.');
       return;
     }
     if (password.length < 8) {
@@ -78,26 +96,28 @@ export default function RegisterScreen() {
       // 1. Buat akun di Firebase Authentication
       const userCredential = await createUserWithEmailAndPassword(
         auth,
-        email.trim(),
+        trimmedEmail,
         password
       );
       const user = userCredential.user;
 
       // 2. Simpan nama ke profil auth
-      await updateProfile(user, { displayName: name.trim() });
+      await updateProfile(user, { displayName: trimmedName });
 
       // 3. Simpan data user ke Firestore (koleksi "users", dokumen = uid)
       // Jika Firestore belum dibuat atau rules menolak, akun Auth tetap sudah berhasil dibuat.
+      let firestoreSaved = true;
       try {
         await setDoc(doc(db, 'users', user.uid), {
           uid: user.uid,
-          name: name.trim(),
-          email: email.trim(),
-          phone: phone.trim(),
+          name: trimmedName,
+          email: trimmedEmail,
+          phone: trimmedPhone,
           role, // 'client' | 'partner'
           createdAt: serverTimestamp(),
         });
       } catch (firestoreError: any) {
+        firestoreSaved = false;
         console.warn(
           '[Register] Akun Auth dibuat, tetapi gagal menyimpan profil ke Firestore:',
           firestoreError?.code,
@@ -105,9 +125,18 @@ export default function RegisterScreen() {
         );
       }
 
+      // createUserWithEmailAndPassword otomatis login — signOut agar alur kembali ke /login bersih
+      try {
+        await signOut(auth);
+      } catch (signOutError) {
+        console.warn('[Register] signOut skipped:', signOutError);
+      }
+
       showAlert(
         'Registrasi Berhasil',
-        'Akun Anda berhasil dibuat. Silakan login.',
+        firestoreSaved
+          ? 'Akun Anda berhasil dibuat. Silakan login.'
+          : 'Akun Firebase Auth berhasil dibuat, tetapi profil belum tersimpan ke Firestore (periksa Firestore Database & Security Rules). Silakan login.',
         () => router.replace('/login')
       );
     } catch (error: any) {
@@ -351,7 +380,7 @@ export default function RegisterScreen() {
                 agreeTerms ? 'bg-[#3525cd]' : 'bg-[#a3a3a3]'
               }`}
               onPress={handleRegister}
-              disabled={isLoading || !agreeTerms}
+              disabled={isLoading || isGoogleLoading || !agreeTerms}
             >
               {isLoading ? (
                 <Text className="text-white font-bold text-sm">Memproses...</Text>
@@ -383,7 +412,7 @@ export default function RegisterScreen() {
         <TouchableOpacity
           className="w-full h-12 px-4 rounded-xl bg-white border border-[#e2e7ff] shadow-sm flex-row items-center justify-center active:scale-98"
           onPress={signInWithGoogle}
-          disabled={isGoogleLoading}
+          disabled={isLoading || isGoogleLoading}
         >
           <Image
             source={{ uri: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c1/Google_%22G%22_logo.svg/120px-Google_%22G%22_logo.svg.png' }}

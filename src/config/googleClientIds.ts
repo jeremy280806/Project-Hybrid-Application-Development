@@ -14,7 +14,7 @@
  */
 // Android client (client_type 1) dari android/app/google-services.json
 export const GOOGLE_ANDROID_CLIENT_ID: string =
-  '413226212493-cnlfrh66p0betlbl1akm4bqr6g231hcr.apps.googleusercontent.com';
+  '413226212493-eaegu1rkuih47e4ebbgaepvugclc57na.apps.googleusercontent.com';
 export const GOOGLE_IOS_CLIENT_ID: string = 'REPLACE_ME';
 // Web client (client_type 3) dari android/app/google-services.json
 export const GOOGLE_WEB_CLIENT_ID: string =

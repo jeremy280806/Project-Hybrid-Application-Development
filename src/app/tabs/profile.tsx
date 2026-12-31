@@ -9,7 +9,9 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { signOut } from 'firebase/auth';
+import { auth } from '../../../config/firebase';
 
 const REZA_AVATAR_URI =   'https://lh3.googleusercontent.com/aida-public/AB6AXuAFPHg2dPEoST1H7o5t_um0rM7dPKycfPprxxw-uiNxGi2DGiMsFvrlbbfscpwbValeIm0Tjd0a8_NEi-Id5i0WlJ5sq3izUel8OVeo-Q5E1hgSwqQl_AhyfzJkpPIrM3z0iNQsEctynkrG4164Z5prsspWlaQa9p4NI5oWQcaURkV9lTF59gT-ZtcYgIQD_W-PskDBJkZzMA_0WMbslCAdhLGpbC-Kp0LPKEG5XOrnqi8VcIDrMsn_';
 const PORTFOLIO_1 = 'https://images.unsplash.com/photo-1618761714954-0b8cd0026356?q=80&w=256&auto=format&fit=crop';
@@ -50,23 +52,30 @@ function ProfileHeader() {
 
 export default function ProfileScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
 
   const [isOrderAccepting, setIsOrderAccepting] = useState(true);
   const [activeTab, setActiveTab] = useState<'jasa' | 'portofolio' | 'ulasan' | 'aktivitas'>('jasa');
 
-  const handleLogout = () => {
-    router.replace('/login');
+  const handleLogout = async () => {
+    try {
+      await signOut(auth);
+    } catch (error) {
+      console.warn('[Logout] Gagal signOut dari Firebase:', error);
+    } finally {
+      router.replace('/login');
+    }
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-[#faf8ff]">
+    <SafeAreaView className="flex-1 bg-[#faf8ff]" edges={['top', 'left', 'right']}>
       <ProfileHeader />
 
       <ScrollView
         contentContainerStyle={{
           paddingHorizontal: 16,
           paddingTop: 16,
-          paddingBottom: 24,
+          paddingBottom: 96 + Math.max(insets.bottom, 10),
           gap: 16,
         }}
         showsVerticalScrollIndicator={false}

@@ -8,7 +8,7 @@ export default function OrderDetailScreen() {
   const router = useRouter();
 
   return (
-    <SafeAreaView className="flex-1 bg-[#faf8ff]" edges={['top', 'left', 'right']}>
+    <SafeAreaView className="flex-1 bg-[#faf8ff]" edges={['top', 'bottom', 'left', 'right']}>
       <View className="h-16 px-4 flex-row items-center justify-between bg-[#faf8ff] z-50 shadow-sm border-b border-[#e2e7ff]">
         <View className="flex-row items-center gap-x-3 flex-1">
           <TouchableOpacity
@@ -36,7 +36,7 @@ export default function OrderDetailScreen() {
       </View>
 
       <ScrollView
-        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 100, gap: 16 }}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 32, gap: 16 }}
         showsVerticalScrollIndicator={false}
       >
 
